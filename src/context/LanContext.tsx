@@ -1,23 +1,40 @@
 // Steg 3 · Context: dela data med många komponenter utan att skicka props genom varje nivå.
 // UPPGIFT:
-//   - const LanContext = createContext<LanContextVarde | null>(null);
+//   - const LanContext = createContext<LanContextVarde | null>(null);  Skapar en tom kanal.
 //   - LanProvider: const [lan, setLan] = useLocalStorage<Lan[]>("lan", []);
 //       function dispatch(action) { setLan((prev) => lanReducer(prev, action)); }
 //       return <LanContext.Provider value={{ lan, dispatch }}>{children}</LanContext.Provider>;
 //   - useLan: const varde = useContext(LanContext); är den null? kasta
 //       new Error("useLan måste användas inuti en LanProvider"), annars returnera värdet.
-import type { ReactNode } from "react";
+
+import { createContext, useContext, type ReactNode } from "react";
 import type { Lan, LanAction } from "../types.ts";
+import { useLocalStorage } from "../hooks/useLocalStorage.ts";
+import { lanReducer } from "../utils/lanReducer.ts";
 
 export type LanContextVarde = {
-  lan: Lan[];
-  dispatch: (action: LanAction) => void;
+   lan: Lan[];
+   dispatch: (action: LanAction) => void;
 };
 
+const LanContext = createContext<LanContextVarde | null>(null);
+
 export function LanProvider({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+   const [lan, setLan] = useLocalStorage<Lan[]>("lan", []);
+
+   function dispatch(action: LanAction) {
+      setLan((prev) => lanReducer(prev, action));
+   }
+
+   return <LanContext.Provider value={{ lan, dispatch }}>{children}</LanContext.Provider>;
 }
 
 export function useLan(): LanContextVarde {
-  return { lan: [], dispatch: () => {} };
+   const varde = useContext(LanContext);
+
+   if (varde === null) {
+      throw new Error("useLan måste användas inuti en LanProvider");
+   }
+
+   return varde;
 }
